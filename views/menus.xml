@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_isd_mcp_root" name="ISD MCP" sequence="99"/>
+
+    <menuitem id="menu_isd_mcp_config" name="MCP Config"
+              parent="menu_isd_mcp_root"
+              action="isd_mcp.action_isd_mcp_config_open"
+              sequence="10"/>
+
+    <menuitem id="menu_isd_mcp_integration" name="Integrations"
+              parent="menu_isd_mcp_root"
+              action="isd_mcp.action_isd_mcp_integration"
+              sequence="20"/>
+
+    <menuitem id="menu_isd_mcp_log" name="Audit Log"
+              parent="menu_isd_mcp_root"
+              action="isd_mcp.action_isd_mcp_log"
+              sequence="30"/>
+
+</odoo>

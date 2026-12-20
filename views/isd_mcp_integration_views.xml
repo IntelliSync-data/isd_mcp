@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Tool inline list -->
+    <record id="view_isd_mcp_tool_list_inline" model="ir.ui.view">
+        <field name="name">isd.mcp.tool.list.inline</field>
+        <field name="model">isd.mcp.tool</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="model"/>
+                <field name="action"/>
+                <field name="description"/>
+                <field name="is_enabled" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Integration Form -->
+    <record id="view_isd_mcp_integration_form" model="ir.ui.view">
+        <field name="name">isd.mcp.integration.form</field>
+        <field name="model">isd.mcp.integration</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_tools" string="Generate Tools"
+                            type="object" class="btn-primary" icon="fa-magic"
+                            confirm="Xóa toàn bộ tools hiện tại và tạo lại từ đầu?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object" name="action_generate_tools" icon="fa-wrench">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="enabled_tool_count"/> / <field name="tool_count"/></span>
+                                <span class="o_stat_text">Tools enabled</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="odoo_module"/>
+                            <field name="is_enabled" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="description" placeholder="Mô tả integration này làm gì..."/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Tools" name="tools">
+                            <div class="alert alert-info" invisible="tool_ids">
+                                <i class="fa fa-info-circle"/> Nhấn <strong>Generate Tools</strong> để tự động tạo tools từ module đã chọn.
+                            </div>
+                            <field name="tool_ids" widget="one2many" mode="list">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="model"/>
+                                    <field name="action"/>
+                                    <field name="description"/>
+                                    <field name="is_enabled" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Integration List -->
+    <record id="view_isd_mcp_integration_list" model="ir.ui.view">
+        <field name="name">isd.mcp.integration.list</field>
+        <field name="model">isd.mcp.integration</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="odoo_module_name" string="Module"/>
+                <field name="enabled_tool_count" string="Enabled Tools"/>
+                <field name="tool_count" string="Total Tools"/>
+                <field name="is_enabled" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_isd_mcp_integration" model="ir.actions.act_window">
+        <field name="name">MCP Integrations</field>
+        <field name="res_model">isd.mcp.integration</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

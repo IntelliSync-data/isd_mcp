@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_isd_mcp_config,isd.mcp.config,model_isd_mcp_config,,1,1,1,1
+access_isd_mcp_integration,isd.mcp.integration,model_isd_mcp_integration,,1,1,1,1
+access_isd_mcp_tool,isd.mcp.tool,model_isd_mcp_tool,,1,1,1,1
+access_isd_mcp_log,isd.mcp.log,model_isd_mcp_log,,1,1,1,0
