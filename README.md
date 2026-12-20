@@ -6,7 +6,7 @@ MCP server (Model Context Protocol) chạy ngay trong Odoo 18 Community, để A
 
 1. Chọn module Odoo cần mở cho AI ở **ISD MCP / Integrations**, bấm **Generate Tools**.
 2. Odoo tạo tool cho từng model của module đó: `describe`, `search`, `read`, `create`, `write`, `unlink`. Model liên quan (ví dụ `res.users` của `project.task`) chỉ có `describe`, `search`, `read` để AI tra id.
-3. Tool tạo ra **đều tắt**. Bật đúng những tool cần ở tab Tools. Tool đã bật vẫn giữ nguyên khi Generate lại.
+3. Tool tạo ra **đều bật**, kể cả `create`, `write`, `unlink`. Tắt những tool không cần ở tab Tools. Tool đã tắt vẫn tắt khi Generate lại, muốn bật lại hết thì bấm **Enable All**.
 4. Tạo token ở **ISD MCP / MCP Config**, dán URL vào AI client.
 
 Tên tool có dạng `<module>_<model>_<action>`, ví dụ `project_project_task_search`, tối đa 64 ký tự và không trùng nhau.
@@ -37,7 +37,7 @@ Nên gửi token bằng header: token nằm trên URL sẽ bị ghi vào log c�
 
 **Token chạy mọi thứ bằng quyền superuser**, bỏ qua phân quyền của Odoo. Ai có token là làm được mọi việc mà các tool đang bật cho phép.
 
-- Chỉ bật tool thật sự cần. Cẩn thận với `unlink`, `write` và `execute_method`.
+- Tool mới tạo bật sẵn: tắt những tool không cần. Cẩn thận với `unlink`, `write` và `execute_method`.
 - Không đưa token vào nơi người khác đọc được. Lộ thì bấm Generate Token để đổi.
 - Một tool lỗi giữa chừng thì không có gì được lưu.
 - Mọi lần gọi, lần bị chặn và lần sai token đều ghi ở **Audit Log**.

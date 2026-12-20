@@ -34,7 +34,7 @@ class TestMcp(HttpCase):
         self.mcp.action_generate_tools()
         tools = self.base.tool_ids | self.mcp.tool_ids
         self.assertTrue(tools)
-        self.assertFalse(tools.filtered('is_enabled'), 'nothing is on until someone switches it on')
+        self.assertEqual(tools.filtered('is_enabled'), tools, 'everything is on until someone switches it off')
         self.assertNotIn('execute_method', tools.mapped('action'))
         names = tools.mapped('name')
         self.assertEqual(len(names), len(set(names)))
@@ -43,13 +43,21 @@ class TestMcp(HttpCase):
         lookup = self.mcp.tool_ids.filtered(lambda t: t.model == 'ir.module.module')
         self.assertEqual(set(lookup.mapped('action')), {'describe', 'search', 'read'})
 
-    def test_regenerate_keeps_what_was_on(self):
+    def test_regenerate_keeps_what_was_off(self):
         self.mcp.action_generate_tools()
         search = self.mcp.tool_ids.filtered(lambda t: t.model == 'isd.mcp.log' and t.action == 'search')
-        search.is_enabled = True
+        search.is_enabled = False
         name = search.name
         self.mcp.action_generate_tools()
-        self.assertEqual(self.mcp.tool_ids.filtered('is_enabled').mapped('name'), [name])
+        self.assertEqual(self.mcp.tool_ids.filtered(lambda t: not t.is_enabled).mapped('name'), [name])
+
+    def test_enable_all(self):
+        self.base.action_generate_tools()
+        self.mcp.action_generate_tools()
+        (self.base.tool_ids | self.mcp.tool_ids).is_enabled = False
+        self.mcp.action_enable_all_tools()
+        self.assertEqual(self.mcp.enabled_tool_count, self.mcp.tool_count)
+        self.assertFalse(self.base.enabled_tool_count, 'other integrations are left alone')
 
     def test_names_unique(self):
         self.mcp.action_generate_tools()

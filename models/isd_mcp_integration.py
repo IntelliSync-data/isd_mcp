@@ -168,6 +168,9 @@ class IsdMcpIntegration(models.Model):
             record.tool_count = len(record.tool_ids)
             record.enabled_tool_count = len(record.tool_ids.filtered('is_enabled'))
 
+    def action_enable_all_tools(self):
+        self.tool_ids.write({'is_enabled': True})
+
     def action_generate_tools(self):
         self.ensure_one()
         module_name = self.odoo_module_name
@@ -208,8 +211,8 @@ class IsdMcpIntegration(models.Model):
             except Exception:
                 pass
 
-        # Tools are made again, but the ones already switched on stay on
-        was_enabled = set(self.tool_ids.filtered('is_enabled').mapped('name'))
+        # New tools start on. Tools are made again, but the ones someone switched off stay off
+        was_disabled = set(self.tool_ids.filtered(lambda t: not t.is_enabled).mapped('name'))
         self.tool_ids.unlink()
 
         tools_to_create = []
@@ -263,7 +266,7 @@ class IsdMcpIntegration(models.Model):
                     'action': action,
                     'model': model_name,
                     'input_schema': DEFAULT_SCHEMAS.get(action, DEFAULT_SCHEMAS['read']),
-                    'is_enabled': tool_name in was_enabled,
+                    'is_enabled': tool_name not in was_disabled,
                     'sequence': model_idx * 10 + actions_order.index(action),
                 })
 
@@ -274,8 +277,8 @@ class IsdMcpIntegration(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Tools Generated'),
-                'message': _('Đã tạo %d tools, đang tắt hết trừ những tool đã bật từ trước. '
-                             'Vào tab Tools để bật những tool cần thiết.') % len(tools_to_create),
+                'message': _('Đã tạo %d tools, đang bật hết trừ những tool đã tắt từ trước. '
+                             'Vào tab Tools để tắt những tool không cần.') % len(tools_to_create),
                 'type': 'success',
                 'sticky': False,
             }

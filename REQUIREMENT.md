@@ -68,7 +68,8 @@ Mỗi record = 1 nhóm tools expose cho AI, tương ứng với 1 module Odoo.
 | `tool_count` | Integer | Số tools (computed) |
 
 ### Buttons
-- **Generate Tools**: Auto scan tất cả models thuộc module đó (dựa vào `_module` field trong Odoo registry), tự tạo CRUD tools cho từng model tìm được. Mặc định `is_enabled = False` — user tự review và enable những tool cần thiết.
+- **Generate Tools**: Auto scan tất cả models thuộc module đó (dựa vào `_module` field trong Odoo registry), tự tạo CRUD tools cho từng model tìm được. Mặc định `is_enabled = True` — user tự review và tắt những tool không cần.
+- **Enable All**: Bật tất cả tools của integration đó.
 
 ---
 
@@ -104,7 +105,7 @@ Tên tool = `<module>_<model>_<action>`, chỉ chữ, số, `_`, `-`, tối đa 
 | `project_project_project_unlink` | unlink | `project.project` | Xóa project |
 | `project_res_users_search` | search | `res.users` | [Lookup] model liên quan: chỉ describe/search/read |
 
-- Tạo xong tất cả đều tắt, trừ tool cùng tên đã bật từ lần tạo trước.
+- Tạo xong tất cả đều bật, trừ tool cùng tên đã tắt từ lần tạo trước.
 - `execute_method` không tạo tự động (nó gọi được mọi method public), muốn dùng thì thêm tay.
 
 ---|---|---|---|

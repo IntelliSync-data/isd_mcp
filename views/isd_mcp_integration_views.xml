@@ -27,6 +27,9 @@
                     <button name="action_generate_tools" string="Generate Tools"
                             type="object" class="btn-primary" icon="fa-magic"
                             confirm="Xóa toàn bộ tools hiện tại và tạo lại từ đầu?"/>
+                    <button name="action_enable_all_tools" string="Enable All"
+                            type="object" icon="fa-check" invisible="enabled_tool_count == tool_count"
+                            confirm="Bật tất cả tools, kể cả create, write, unlink?"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
