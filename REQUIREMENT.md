@@ -34,10 +34,11 @@ Trang config duy nhất, dạng settings page.
 |---|---|---|
 | `token` | Char | API token, readonly, auto-gen |
 | `expires_date` | Date | Ngày hết hạn token, tối đa 30 ngày |
+| `no_expiry` | Boolean | Không hết hạn: bỏ qua `expires_date`, token dùng tới khi tạo token mới |
 | `created_date` | Date | Ngày tạo token, readonly |
 
 ### Buttons
-- **Generate Token**: Tạo token mới (ghi đè cái cũ), yêu cầu chọn expires_date trước
+- **Generate Token**: Tạo token mới (ghi đè cái cũ), yêu cầu chọn expires_date hoặc bật no_expiry trước
 
 ### Hiển thị trên config page
 - **SSE URL** (copy-paste vào AI client, tự động lấy từ `web.base.url` của Odoo):
@@ -138,7 +139,7 @@ AI gọi tools/call { name: "task_list", arguments: { project_id: 5 } }
 ## 5. Security
 
 - Token bắt buộc cho mọi request
-- Token có expires_date, max 30 ngày
+- Token có expires_date, max 30 ngày, hoặc không hết hạn (no_expiry)
 - Chỉ expose tools đang `is_enabled = True` và thuộc integration `is_enabled = True`
 - CORS headers cho cross-origin request
 

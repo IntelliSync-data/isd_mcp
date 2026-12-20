@@ -12,6 +12,8 @@ class IsdMcpConfig(models.Model):
     is_enabled = fields.Boolean(string='Enable MCP Server', default=True)
     token = fields.Char(string='Token', readonly=True, copy=False)
     expires_date = fields.Date(string='Ngày hết hạn')
+    no_expiry = fields.Boolean(string='Không hết hạn',
+                               help='Token dùng mãi tới khi tạo token mới hoặc tắt MCP Server')
     created_date = fields.Date(string='Ngày tạo', readonly=True)
     sse_url = fields.Char(string='SSE URL', compute='_compute_sse_url')
 
@@ -24,10 +26,10 @@ class IsdMcpConfig(models.Model):
             else:
                 record.sse_url = False
 
-    @api.constrains('expires_date')
+    @api.constrains('expires_date', 'no_expiry')
     def _check_expires_date(self):
         for record in self:
-            if not record.expires_date:
+            if record.no_expiry or not record.expires_date:
                 continue
             today = date.today()
             max_date = today + timedelta(days=30)
@@ -38,8 +40,8 @@ class IsdMcpConfig(models.Model):
 
     def action_generate_token(self):
         self.ensure_one()
-        if not self.expires_date:
-            raise ValidationError(_('Vui lòng chọn ngày hết hạn trước khi tạo token'))
+        if not self.no_expiry and not self.expires_date:
+            raise ValidationError(_('Vui lòng chọn ngày hết hạn, hoặc chọn Không hết hạn, trước khi tạo token'))
         self.write({
             'token': secrets.token_hex(32),
             'created_date': fields.Date.today(),

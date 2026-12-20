@@ -28,8 +28,14 @@
                                 <h2>MCP Token</h2>
                                 <div class="row mt-3">
                                     <div class="col-md-6">
-                                        <span class="o_form_label fw-bold">Ngày hết hạn <span class="text-muted">(tối đa 30 ngày)</span></span>
-                                        <field name="expires_date" widget="date" class="d-block mt-1" placeholder="Chọn ngày hết hạn"/>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <field name="no_expiry" nolabel="1"/>
+                                            <label for="no_expiry" class="o_form_label fw-bold mb-0"/>
+                                        </div>
+                                        <div invisible="no_expiry" class="mt-2">
+                                            <span class="o_form_label fw-bold">Ngày hết hạn <span class="text-muted">(tối đa 30 ngày)</span></span>
+                                            <field name="expires_date" widget="date" class="d-block mt-1" placeholder="Chọn ngày hết hạn"/>
+                                        </div>
                                     </div>
                                     <div class="col-md-6 d-flex align-items-end">
                                         <button name="action_generate_token" string="Generate Token"
@@ -42,12 +48,14 @@
                                     <field name="token" readonly="1" class="font-monospace d-block mt-1"/>
                                     <small class="text-muted">
                                         Tạo lúc: <field name="created_date" readonly="1" class="d-inline"/>
-                                        — Hết hạn: <field name="expires_date" readonly="1" class="d-inline"/>
+                                        — Hết hạn:
+                                        <field name="expires_date" readonly="1" class="d-inline" invisible="no_expiry"/>
+                                        <span invisible="not no_expiry">không hết hạn</span>
                                     </small>
                                 </div>
 
                                 <div class="alert alert-warning mt-3" invisible="token">
-                                    <i class="fa fa-info-circle"/> Chọn ngày hết hạn rồi nhấn <strong>Generate Token</strong>.
+                                    <i class="fa fa-info-circle"/> Chọn ngày hết hạn (hoặc Không hết hạn) rồi nhấn <strong>Generate Token</strong>.
                                 </div>
                             </div>
                         </div>

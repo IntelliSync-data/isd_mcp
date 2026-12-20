@@ -41,7 +41,7 @@ def _authenticate():
         return False, None
     config = request.env['isd.mcp.config'].sudo().search([
         ('token', '=', token_str),
-        ('expires_date', '>=', fields.Date.today()),
+        '|', ('no_expiry', '=', True), ('expires_date', '>=', fields.Date.today()),
     ], limit=1)
     if not config:
         return False, None
