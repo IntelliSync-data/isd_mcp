@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <menuitem id="menu_isd_mcp_root" name="ISD MCP" sequence="99"/>
+    <menuitem id="menu_isd_mcp_root" name="ISD MCP" sequence="99" groups="isd_mcp.group_mcp_admin"/>
 
     <menuitem id="menu_isd_mcp_config" name="MCP Config"
               parent="menu_isd_mcp_root"

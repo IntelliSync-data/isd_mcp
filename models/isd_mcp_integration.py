@@ -1,4 +1,6 @@
+import hashlib
 import json
+import re
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
@@ -79,6 +81,23 @@ ACTION_LABELS = {
     'write': 'Update',
     'unlink': 'Delete',
 }
+
+# What Generate Tools makes. execute_method is left out: it calls any public method, so it is
+# only ever added by hand, for one model at a time.
+MAIN_ACTIONS = ['describe', 'search', 'read', 'create', 'write', 'unlink']
+LOOKUP_ACTIONS = ['describe', 'search', 'read']
+
+# MCP clients accept tool names of at most 64 letters, digits, _ or -
+TOOL_NAME_MAX = 64
+
+
+def _tool_name(prefix, model_name, action):
+    name = re.sub(r'[^a-zA-Z0-9_-]+', '_', '%s_%s_%s' % (prefix, model_name, action))
+    if len(name) > TOOL_NAME_MAX:
+        digest = hashlib.sha1(name.encode()).hexdigest()[:8]
+        name = '%s_%s' % (name[:TOOL_NAME_MAX - 9], digest)
+    return name
+
 
 # Field types worth exposing to AI
 USEFUL_FIELD_TYPES = {
@@ -189,12 +208,14 @@ class IsdMcpIntegration(models.Model):
             except Exception:
                 pass
 
-        # Xóa tools cũ
+        # Tools are made again, but the ones already switched on stay on
+        was_enabled = set(self.tool_ids.filtered('is_enabled').mapped('name'))
         self.tool_ids.unlink()
 
         tools_to_create = []
-        actions_order = ['describe', 'search', 'read', 'create', 'write', 'unlink', 'execute_method']
-        lookup_actions = ['describe', 'search', 'read']  # not used anymore but kept for reference
+        actions_order = MAIN_ACTIONS
+        # The module in front of every name: two integrations often share models such as res.users
+        name_prefix = module_name
 
         all_entries = (
             [(model_name, True) for model_name in all_models] +
@@ -202,7 +223,6 @@ class IsdMcpIntegration(models.Model):
         )
 
         for model_idx, (model_name, is_main) in enumerate(all_entries):
-            model_label = model_name.replace('.', '_')
 
             try:
                 model_obj = self.env[model_name]
@@ -212,9 +232,10 @@ class IsdMcpIntegration(models.Model):
                 field_desc = ''
                 model_display = model_name
 
-            actions = actions_order  # all models get full CRUD
+            # Related models are there so the AI can find ids: they are never changed through them
+            actions = MAIN_ACTIONS if is_main else LOOKUP_ACTIONS
             for action in actions:
-                tool_name = f"{model_label}_{action}"
+                tool_name = _tool_name(name_prefix, model_name, action)
                 action_label = ACTION_LABELS[action]
 
                 if not is_main:
@@ -242,7 +263,7 @@ class IsdMcpIntegration(models.Model):
                     'action': action,
                     'model': model_name,
                     'input_schema': DEFAULT_SCHEMAS.get(action, DEFAULT_SCHEMAS['read']),
-                    'is_enabled': True,
+                    'is_enabled': tool_name in was_enabled,
                     'sequence': model_idx * 10 + actions_order.index(action),
                 })
 
@@ -253,7 +274,8 @@ class IsdMcpIntegration(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Tools Generated'),
-                'message': _('Đã tạo %d tools. Vào tab Tools để enable những tool cần thiết.') % len(tools_to_create),
+                'message': _('Đã tạo %d tools, đang tắt hết trừ những tool đã bật từ trước. '
+                             'Vào tab Tools để bật những tool cần thiết.') % len(tools_to_create),
                 'type': 'success',
                 'sticky': False,
             }

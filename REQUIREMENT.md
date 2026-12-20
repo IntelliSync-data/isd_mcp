@@ -93,8 +93,21 @@ Mỗi record = 1 tool mà AI có thể gọi qua MCP protocol.
 
 Ví dụ với module **Project**:
 
+Tên tool = `<module>_<model>_<action>`, chỉ chữ, số, `_`, `-`, tối đa 64 ký tự (quá thì cắt và thêm mã băm). Tên không được trùng.
+
 | Tool name | Action | Model | Description |
 |---|---|---|---|
+| `project_project_project_search` | search | `project.project` | List projects |
+| `project_project_project_read` | read | `project.project` | Đọc chi tiết 1 project theo ID |
+| `project_project_project_create` | create | `project.project` | Tạo project mới |
+| `project_project_project_write` | write | `project.project` | Cập nhật project |
+| `project_project_project_unlink` | unlink | `project.project` | Xóa project |
+| `project_res_users_search` | search | `res.users` | [Lookup] model liên quan: chỉ describe/search/read |
+
+- Tạo xong tất cả đều tắt, trừ tool cùng tên đã bật từ lần tạo trước.
+- `execute_method` không tạo tự động (nó gọi được mọi method public), muốn dùng thì thêm tay.
+
+---|---|---|---|
 | `project_list` | search | `project.project` | List tất cả projects |
 | `project_read` | read | `project.project` | Đọc chi tiết 1 project theo ID |
 | `project_create` | create | `project.project` | Tạo project mới |
@@ -142,6 +155,8 @@ AI gọi tools/call { name: "task_list", arguments: { project_id: 5 } }
 - Token có expires_date, max 30 ngày, hoặc không hết hạn (no_expiry)
 - Chỉ expose tools đang `is_enabled = True` và thuộc integration `is_enabled = True`
 - CORS headers cho cross-origin request
+- Chỉ group **MCP Admin** (ai có quyền Settings đều có) xem/sửa được config, token, tools, log. Token chạy mọi thứ bằng sudo nên portal hay nhân viên thường không được thấy
+- Mỗi lần gọi tool chạy trong savepoint: lỗi giữa chừng thì không có gì được lưu
 
 ---
 

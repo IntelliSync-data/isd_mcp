@@ -302,7 +302,9 @@ class MCPController(http.Controller):
 
             t0 = time.time()
             try:
-                result = _execute_tool(tool, arguments)
+                # A tool that fails half way must leave nothing behind: the request is still committed
+                with request.env.cr.savepoint():
+                    result = _execute_tool(tool, arguments)
                 duration_ms = int((time.time() - t0) * 1000)
                 _write_log('tool_call', tool_name=tool_name, arguments=arguments,
                            result=result, duration_ms=duration_ms)

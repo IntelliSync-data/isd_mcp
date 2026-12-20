@@ -1,4 +1,5 @@
-from odoo import models, fields
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class IsdMcpTool(models.Model):
@@ -23,3 +24,10 @@ class IsdMcpTool(models.Model):
     output_description = fields.Text(string='Output Description')
     is_enabled = fields.Boolean(string='Enabled', default=False)
     sequence = fields.Integer(string='Sequence', default=10)
+
+    @api.constrains('name')
+    def _check_unique_name(self):
+        # The AI calls a tool by its name: two with the same name and it cannot tell which one
+        for tool in self:
+            if self.search_count([('name', '=', tool.name), ('id', '!=', tool.id)]):
+                raise ValidationError(_('Đã có tool tên "%s". Tên tool không được trùng.') % tool.name)
