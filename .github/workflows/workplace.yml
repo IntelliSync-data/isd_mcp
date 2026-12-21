@@ -1,0 +1,115 @@
+  name: Update ISD MCP Workplace
+
+  on:
+    push:
+      branches:
+        - workplace
+
+  jobs:
+    update:
+      runs-on: ubuntu-latest
+
+      steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy isd_mcp to Server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.WORKPLACE_HOST }}
+          username: ${{ secrets.WORKPLACE_USERNAME }}
+          key: ${{ secrets.WORKPLACE_SSH_KEY }}
+          script_stop: true
+          script: |
+            # The repo is the module itself: keep the clone OUTSIDE the addons path,
+            # otherwise Odoo sees isd_mcp twice
+            REPO_URL=https://github.com/IntelliSync-data/isd_mcp.git
+            REPO_DIR=/home/ubuntu/repos/isd_mcp
+            if [ ! -d $REPO_DIR/.git ]; then
+              mkdir -p /home/ubuntu/repos
+              git clone --branch workplace "$REPO_URL" $REPO_DIR
+            else
+              sudo -u ubuntu bash -c "cd $REPO_DIR && git remote set-url origin $REPO_URL && git fetch origin && git reset --hard origin/workplace"
+            fi
+
+            # Sync the module into custom_addons (including deletions)
+            sudo mkdir -p /home/ubuntu/custom_addons/isd_mcp
+            sudo rsync -a --delete --delete-excluded \
+              --exclude='.git' --exclude='.github' \
+              $REPO_DIR/ /home/ubuntu/custom_addons/isd_mcp/
+
+            # Old clone inside odoo18/addons: it comes first in the addons path and
+            # would hide custom_addons/isd_mcp, so it must go
+            if [ -d /home/ubuntu/odoo18/addons/isd_mcp/.git ]; then
+              sudo rm -rf /home/ubuntu/odoo18/addons/isd_mcp
+            fi
+
+      - name: Update isd_mcp Module
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.WORKPLACE_HOST }}
+          username: ${{ secrets.WORKPLACE_USERNAME }}
+          key: ${{ secrets.WORKPLACE_SSH_KEY }}
+          script: |
+            # -u FIRST: a new version may add columns (e.g. on res_users); any other
+            # command that loads the registry before -u fails on the missing column
+            # An older copy lives in the PJ_Workplace repo (isd-workplace/isd-support/isd_mcp).
+            # Odoo takes the first one in the addons path: make sure it is this one, no database needed
+            MODULE_PATH=$(sudo -u ubuntu /home/ubuntu/odoo-venv/bin/python -c "
+            import sys
+            sys.path.insert(0, '/home/ubuntu/odoo18')
+            import odoo
+            from odoo.modules.module import get_module_path
+            odoo.tools.config.parse_config(['-c', '/etc/odoo/odoo.conf'])
+            print(get_module_path('isd_mcp'))" 2>/dev/null | tail -n 1)
+            echo "Odoo loads isd_mcp from: $MODULE_PATH"
+            if [ -z "$MODULE_PATH" ] || [ "$MODULE_PATH" = "False" ]; then
+              echo "Could not find isd_mcp in the addons path of /etc/odoo/odoo.conf"
+              exit 1
+            fi
+            if [ "$MODULE_PATH" != "/home/ubuntu/custom_addons/isd_mcp" ]; then
+              echo "WRONG COPY: remove $MODULE_PATH (or put custom_addons before it in addons_path)"
+              exit 1
+            fi
+
+            echo "Updating isd_mcp module..."
+            sudo -u ubuntu /home/ubuntu/odoo-venv/bin/python /home/ubuntu/odoo18/odoo-bin -c /etc/odoo/odoo.conf -d ${{ secrets.WORKPLACE_DB_NAME }} -u isd_mcp --stop-after-init --no-http
+            if [ $? -ne 0 ]; then
+              echo "Module update FAILED"
+              exit 1
+            fi
+
+            echo "Updating apps list..."
+            echo "env['ir.module.module'].update_list(); env.cr.commit()" | sudo -u ubuntu /home/ubuntu/odoo-venv/bin/python /home/ubuntu/odoo18/odoo-bin shell -c /etc/odoo/odoo.conf -d ${{ secrets.WORKPLACE_DB_NAME }} --no-http
+            if [ $? -ne 0 ]; then
+              echo "update_list() FAILED"
+              exit 1
+            fi
+
+      - name: Restart Odoo Service
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.WORKPLACE_HOST }}
+          username: ${{ secrets.WORKPLACE_USERNAME }}
+          key: ${{ secrets.WORKPLACE_SSH_KEY }}
+          script: |
+            sudo systemctl restart odoo
+
+      - name: Verify Odoo Service
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.WORKPLACE_HOST }}
+          username: ${{ secrets.WORKPLACE_USERNAME }}
+          key: ${{ secrets.WORKPLACE_SSH_KEY }}
+          script: |
+            sleep 5
+            if sudo systemctl is-active --quiet odoo; then
+              echo "Odoo restarted successfully"
+            else
+              echo "Odoo failed to restart"
+              echo "=== systemctl status ==="
+              sudo systemctl status odoo --no-pager
+              echo "=== Last 50 lines of Odoo log ==="
+              sudo tail -n 50 /var/log/odoo/odoo.log
+              exit 1
+            fi
