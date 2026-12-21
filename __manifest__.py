@@ -1,6 +1,6 @@
 {
     'name': 'ISD MCP',
-    'version': '18.0.1.2.0',
+    'version': '19.0.1.2.0',
     'author': 'IntelliSyncData',
     'category': 'ISD Modules',
     'summary': 'MCP Server tích hợp Odoo cho AI (Claude, Cursor, Windsurf)',
