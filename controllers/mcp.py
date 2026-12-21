@@ -126,7 +126,10 @@ def _execute_tool(tool, arguments):
         domain = arguments.get('domain', [])
         limit = int(arguments.get('limit', 20))
         offset = int(arguments.get('offset', 0))
+        fields_list = arguments.get('fields')
         records = model_obj.search(domain, limit=limit, offset=offset)
+        if fields_list:
+            return records.read(fields_list)
         return [{'id': r.id, 'name': r.display_name} for r in records]
 
     elif tool.action == 'read':

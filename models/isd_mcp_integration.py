@@ -39,6 +39,7 @@ DEFAULT_SCHEMAS = {
             "domain": {"type": "array", "description": "Odoo domain filter, e.g. [['field', '=', value]]", "default": []},
             "limit": {"type": "integer", "description": "Max records to return", "default": 20},
             "offset": {"type": "integer", "description": "Offset for pagination", "default": 0},
+            "fields": {"type": "array", "items": {"type": "string"}, "description": "Field names to return per record (besides id). Call describe first to see available fields. Defaults to just name."},
         }
     }, indent=2),
     'read': json.dumps({
