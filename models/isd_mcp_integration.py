@@ -172,6 +172,49 @@ class IsdMcpIntegration(models.Model):
     def action_enable_all_tools(self):
         self.tool_ids.write({'is_enabled': True})
 
+    @api.model
+    def action_sync_custom_modules(self):
+        """Tạo Integration (ở trạng thái tắt) cho mọi module tự phát triển
+        (category bắt đầu bằng "ISD") đã cài nhưng chưa có trong MCP, để
+        không phải thêm tay mỗi khi có module mới."""
+        # isd_mcp itself is excluded: enabling it would expose isd.mcp.config,
+        # i.e. let a tool read/rotate the Bearer tokens that guard this very API.
+        existing_modules = set(self.search([]).mapped('odoo_module_name')) | {'isd_mcp'}
+        new_modules = self.env['ir.module.module'].sudo().search([
+            ('state', '=', 'installed'),
+            ('category_id.name', 'like', 'ISD %'),
+        ]).filtered(lambda m: m.name not in existing_modules)
+
+        created = self.browse()
+        for module in new_modules:
+            integration = self.create({
+                'name': module.shortdesc or module.name,
+                'odoo_module': module.id,
+                'is_enabled': False,
+            })
+            integration.action_generate_tools()
+            created += integration
+
+        if not created:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Không có gì mới'),
+                    'message': _('Mọi module ISD đã cài đều đã có trong MCP rồi.'),
+                    'type': 'info',
+                },
+            }
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Integration mới tạo (đang tắt, bật thủ công khi cần)'),
+            'res_model': 'isd.mcp.integration',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', created.ids)],
+            'target': 'current',
+        }
+
     def action_generate_tools(self):
         self.ensure_one()
         module_name = self.odoo_module_name
